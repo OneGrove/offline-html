@@ -10,6 +10,13 @@
 <meta name="rsi-file-revision" content="2026-11-30-v3.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'; connect-src 'none'">
 <meta name="rsi-document-id" content="9f42c8e1-6b14-4d8a-9c35-2e710a8b5d02">
+<script id="rsi-platform-detect">
+(function () {
+  var uad = navigator.userAgentData;
+  var p = (uad && uad.platform) || navigator.platform || navigator.userAgent || '';
+  if (/win/i.test(p)) document.documentElement.setAttribute('data-platform', 'windows');
+})();
+</script>
 <style id="editorial-design-system">
 /* ==========================================================================
    Offline Report Studio v3 — Crisp Daylight Mist & Editorial Pine System
@@ -77,6 +84,11 @@
   --top: 54px;
   --edge: 16px;
   --panel-gap: 16px;
+  --stage-max: 1720px;
+  --shell-inset: var(--edge);
+  --topbar-inset: 18px;
+  --doc-end-margin: 0px;
+  --doc-collapsed-start: 0px;
   --nav-width: 300px;
   --review-width: 344px;
   --sheet-max: 880px;
@@ -110,33 +122,136 @@
   --viz-series-1: #3D7768;
   --viz-series-2: #4F8199;
 
-  /* UI & TOC Font Weights (tuned per platform for CJK weight parity) */
+  /* Platform-Tuned Font Stacks, Sizes, Tracking & Weights (macOS defaults preserved) */
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --body-size: var(--reader-size);
+  --body-leading: var(--reader-leading);
+  --h1-size: calc(var(--reader-size) * 1.85);
+  --h2-size: calc(var(--reader-size) * 1.68);
+  --h3-size: calc(var(--reader-size) * 1.28);
+  --h4-size: calc(var(--reader-size) * 1.14);
+  --h5-size: calc(var(--reader-size) * 1.1);
+  --h6-size: calc(var(--reader-size) * 1.01);
+  --subtitle-size: calc(var(--reader-size) * 1.03);
+  --lead-size: calc(var(--reader-size) * 1.04);
+  --card-h4-size: calc(var(--reader-size) * 1.0);
+  --tab-h4-size: calc(var(--reader-size) * 0.98);
+  --disclosure-size: calc(var(--reader-size) * 0.94);
+  --table-size: calc(var(--reader-size) * 0.92);
+  --th-size: calc(var(--reader-size) * 0.84);
+  --chart-caption-size: calc(var(--reader-size) * 0.95);
+  --caption-size: calc(var(--reader-size) - 2px);
+  --slide-h-size: calc(var(--reader-size) * 1.65);
+  --slide-body-size: calc(var(--reader-size) * 1.05);
+
+  --brand-size: 16.5px;
+  --toc-heading-size: 16px;
+  --toc-l1-size: 16px;
+  --toc-l2-size: 15px;
+  --ui-sm-size: 12.5px;
+  --ui-xs-size: 11.5px;
+  --review-body-size: 13.5px;
+  --review-head-size: 14.5px;
+  --chart-row-size: 13.5px;
+  --code-size: 0.875em;
+  --code-valign: 0.03em;
+
+  --tracking-display: -0.03em;
+  --tracking-slide: -0.028em;
+  --tracking-h2: -0.02em;
+  --tracking-heading: -0.015em;
+  --tracking-rail: -0.01em;
+
   --weight-ui-control: 500;
   --weight-ui-primary: 550;
   --weight-ui-active: 600;
+  --weight-ui-subtle-bold: 550;
+  --weight-ui-label: 600;
+  --weight-ui-badge: 650;
   --weight-toc-heading: 650;
   --weight-toc-l1: 600;
   --weight-toc-l2-group: 500;
   --weight-toc-item: 450;
   --weight-toc-num: 500;
   --weight-toc-active: 600;
+  --weight-body-emphasis: 560;
+  --weight-chart-label: 520;
+  --weight-heading-display: 750;
+  --weight-heading: 650;
 
-  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-family: var(--font-sans);
   color-scheme: light;
 }
 
-/* Windows ClearType + Microsoft YaHei / Noto Sans CJK lack a 600 Semibold face
-   (weights > 500 snap to 700 Bold, and 500 renders heavier than macOS antialiased). */
-html[data-platform="windows"] {
+/* Windows Display & ClearType Parity:
+   - Pair Segoe UI (Latin/digits) with Microsoft YaHei UI (aligned CJK metrics); avoid SimSun in mono.
+   - Integer pixel sizes & optical -1px body scale compensate for YaHei's larger glyph face & lower desktop PPI.
+   - Remove negative heading tracking (prevents YaHei Bold stroke crowding) & avoid weights > 500 snapping to 700 Bold. */
+[data-platform="windows"] {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", monospace;
+
+  --nav-width: 280px;
+
+  --body-size: calc(var(--reader-size) - 1px);
+  --body-leading: calc(var(--reader-leading) + 0.08);
+  --h1-size: calc(var(--reader-size) + 10px);
+  --h2-size: calc(var(--reader-size) + 6px);
+  --h3-size: calc(var(--reader-size) + 2px);
+  --h4-size: var(--reader-size);
+  --h5-size: calc(var(--reader-size) - 1px);
+  --h6-size: calc(var(--reader-size) - 1px);
+  --subtitle-size: calc(var(--reader-size) - 1px);
+  --lead-size: calc(var(--reader-size) - 1px);
+  --card-h4-size: calc(var(--reader-size) - 1px);
+  --tab-h4-size: calc(var(--reader-size) - 1px);
+  --disclosure-size: calc(var(--reader-size) - 2px);
+  --table-size: calc(var(--reader-size) - 2px);
+  --th-size: calc(var(--reader-size) - 3px);
+  --chart-caption-size: calc(var(--reader-size) - 2px);
+  --caption-size: calc(var(--reader-size) - 3px);
+  --slide-h-size: calc(var(--reader-size) + 8px);
+  --slide-body-size: var(--reader-size);
+
+  --brand-size: 15px;
+  --toc-heading-size: 14px;
+  --toc-l1-size: 14px;
+  --toc-l2-size: 13px;
+  --ui-sm-size: 12px;
+  --ui-xs-size: 12px;
+  --review-body-size: 13px;
+  --review-head-size: 14px;
+  --chart-row-size: 13px;
+  --code-size: 0.88em;
+  --code-valign: 0;
+
+  --tracking-display: 0;
+  --tracking-slide: 0;
+  --tracking-h2: 0;
+  --tracking-heading: 0;
+  --tracking-rail: 0;
+
   --weight-ui-control: 400;
   --weight-ui-primary: 400;
   --weight-ui-active: 400;
+  --weight-ui-subtle-bold: 400;
+  --weight-ui-label: 500;
+  --weight-ui-badge: 500;
   --weight-toc-heading: 500;
   --weight-toc-l1: 500;
   --weight-toc-l2-group: 400;
   --weight-toc-item: 400;
   --weight-toc-num: 400;
   --weight-toc-active: 500;
+  --weight-body-emphasis: 400;
+  --weight-chart-label: 400;
+  --weight-heading-display: 700;
+  --weight-heading: 700;
+
+  scrollbar-width: thin;
+  scrollbar-color: #C8D4D8 transparent;
 }
 
 /* ==========================================================================
@@ -156,8 +271,8 @@ body {
   min-height: 100dvh;
   background: var(--bg-canvas);
   color: var(--ink-body);
-  font-size: var(--reader-size);
-  line-height: var(--reader-leading);
+  font-size: var(--body-size);
+  line-height: var(--body-leading);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow-x: clip;
@@ -267,8 +382,8 @@ button svg, summary svg {
   border-radius: var(--radius-sm);
   background: var(--bg-paper);
   color: var(--ink-body);
-  font-size: 12.5px;
-  font-weight: 500;
+  font-size: var(--ui-sm-size);
+  font-weight: var(--weight-ui-control);
   line-height: 28px;
   transition: border-color var(--motion-fast), background-color var(--motion-fast);
 }
@@ -355,7 +470,7 @@ body.presenting .present-progress-track {
   inset: 0 0 auto 0;
   min-height: 54px;
   z-index: 70;
-  padding: 8px max(18px, env(safe-area-inset-right)) 8px max(18px, env(safe-area-inset-left));
+  padding: 8px max(var(--topbar-inset), env(safe-area-inset-right)) 8px max(var(--topbar-inset), env(safe-area-inset-left));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -419,9 +534,9 @@ body.presenting .present-progress-track {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 16.5px;
+  font-size: var(--brand-size);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-h2);
   color: var(--ink-strong);
 }
 
@@ -447,8 +562,8 @@ body.presenting .present-progress-track {
 
 .current-section-number {
   flex: none;
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-size: var(--ui-xs-size);
   font-weight: 600;
   color: var(--ink-secondary);
   background: var(--bg-muted);
@@ -694,7 +809,7 @@ body.presenting .present-progress-track {
   border-radius: var(--radius-sm) 0 0 var(--radius-sm);
   background: var(--bg-paper);
   color: var(--ink-body);
-  font-size: 12.5px;
+  font-size: var(--ui-sm-size);
   font-weight: var(--weight-ui-control);
 }
 
@@ -802,7 +917,7 @@ body.presenting .present-progress-track {
   border: 1px solid var(--border-hairline);
   color: var(--ink-secondary);
   font-size: 12px;
-  font-weight: 550;
+  font-weight: var(--weight-ui-subtle-bold);
   line-height: 1.45;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -871,7 +986,7 @@ body.presenting .present-progress-track {
    ========================================================================== */
 .sidebar {
   position: fixed;
-  left: var(--edge);
+  left: var(--shell-inset);
   top: calc(var(--top) + var(--panel-gap));
   bottom: var(--panel-gap);
   width: var(--nav-width);
@@ -911,9 +1026,9 @@ body.presenting .present-progress-track {
 }
 
 .rail-heading strong {
-  font-size: 16px;
+  font-size: var(--toc-heading-size);
   font-weight: var(--weight-toc-heading);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--tracking-rail);
   color: var(--ink-strong);
   line-height: 1.4;
 }
@@ -966,7 +1081,7 @@ body.presenting .present-progress-track {
   padding: 5px 8px;
   border-radius: var(--radius-sm);
   color: var(--ink-secondary);
-  font-size: 16px;
+  font-size: var(--toc-l1-size);
   line-height: 1.4;
   transition: background-color var(--motion-fast), color var(--motion-fast);
 }
@@ -1024,7 +1139,7 @@ body.presenting .present-progress-track {
 }
 
 .sidebar nav .toc-group > summary a {
-  font-size: 16px;
+  font-size: var(--toc-l1-size);
   font-weight: var(--weight-toc-l1);
   line-height: 1.4;
   padding: 5px 6px 5px 8px;
@@ -1068,19 +1183,27 @@ body.presenting .present-progress-track {
 }
 
 .sidebar nav ol ol a {
-  font-size: 15px;
+  font-size: var(--toc-l2-size);
   font-weight: var(--weight-toc-item);
   line-height: 1.4;
   padding: 4px 8px;
 }
 
 .sidebar nav .toc-group .toc-group > summary a {
-  font-size: 15px;
+  font-size: var(--toc-l2-size);
   font-weight: var(--weight-toc-l2-group);
 }
 
 .sidebar nav .toc-group .toc-group > summary::after {
   top: 14px;
+}
+
+[data-platform="windows"] .sidebar nav .toc-group > summary::after {
+  top: 14px;
+}
+
+[data-platform="windows"] .sidebar nav .toc-group .toc-group > summary::after {
+  top: 13px;
 }
 
 .sidebar nav ol ol .toc-number {
@@ -1105,7 +1228,7 @@ body.presenting .present-progress-track {
 }
 
 #rail-progress {
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-weight: 600;
   color: var(--ink-secondary);
 }
@@ -1116,18 +1239,19 @@ body.presenting .present-progress-track {
    4. Center Document Canvas & Fluid Editorial Sheet
    ========================================================================== */
 .document {
-  margin-left: calc(var(--edge) + var(--nav-width));
+  margin-left: calc(var(--shell-inset) + var(--nav-width));
+  margin-right: var(--doc-end-margin);
   padding: calc(var(--top) + var(--panel-gap)) var(--edge) 80px;
   transition: margin-left var(--motion-panel), margin-right var(--motion-panel);
 }
 
 .nav-collapsed .document {
-  margin-left: 0;
+  margin-left: var(--doc-collapsed-start);
 }
 
 .review-open .document,
 .presenting.review-open .document {
-  margin-right: calc(var(--edge) + var(--review-width));
+  margin-right: calc(var(--shell-inset) + var(--review-width));
 }
 
 .reading {
@@ -1156,9 +1280,9 @@ body.page-wide {
   align-items: center;
   gap: 8px;
   margin: 0 0 12px;
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 11.5px;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: var(--ui-xs-size);
+  font-weight: var(--weight-ui-label);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--accent);
@@ -1174,16 +1298,16 @@ body.page-wide {
 
 .doc-main-title {
   margin: 0 0 12px;
-  font-size: calc(var(--reader-size) * 1.85);
-  font-weight: 750;
+  font-size: var(--h1-size);
+  font-weight: var(--weight-heading-display);
   line-height: 1.24;
-  letter-spacing: -0.03em;
+  letter-spacing: var(--tracking-display);
   color: var(--ink-strong);
 }
 
 .doc-subtitle {
   margin: 0;
-  font-size: calc(var(--reader-size) * 1.03);
+  font-size: var(--subtitle-size);
   line-height: 1.62;
   color: var(--ink-secondary);
 }
@@ -1220,9 +1344,9 @@ body .reading .section-title {
   align-items: baseline;
   gap: 10px;
   margin: 0;
-  font-size: calc(var(--reader-size) * 1.68);
+  font-size: var(--h2-size);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-h2);
   color: var(--ink-strong);
   line-height: 1.3;
 }
@@ -1297,10 +1421,10 @@ body .reading .heading .topic-title {
   align-items: baseline;
   gap: 8px;
   margin: 0;
-  font-size: calc(var(--reader-size) * 1.28);
-  font-weight: 650;
+  font-size: var(--h3-size);
+  font-weight: var(--weight-heading);
   line-height: 1.38;
-  letter-spacing: -0.015em;
+  letter-spacing: var(--tracking-heading);
   color: var(--ink-strong);
 }
 
@@ -1319,24 +1443,24 @@ body .reading .heading .heading-text { flex: 1; min-width: 0; }
 /* Body Typography */
 h1, h2, h3, h4, h5 {
   color: var(--ink-strong);
-  font-weight: 650;
+  font-weight: var(--weight-heading);
   line-height: 1.36;
-  letter-spacing: -0.015em;
+  letter-spacing: var(--tracking-heading);
   margin: 0;
 }
 
 .reading :where(h3:not(.topic-title):not(.section-title)) {
-  font-size: calc(var(--reader-size) * 1.14);
+  font-size: var(--h4-size);
   margin: 22px 0 10px;
 }
 
 .reading :where(h4:not(.topic-title):not(.section-title)) {
-  font-size: calc(var(--reader-size) * 1.1);
+  font-size: var(--h5-size);
   margin: 20px 0 8px;
 }
 
 .reading :where(h5:not(.topic-title):not(.section-title)) {
-  font-size: calc(var(--reader-size) * 1.01);
+  font-size: var(--h6-size);
   margin: 16px 0 6px;
 }
 
@@ -1344,8 +1468,8 @@ h1, h2, h3, h4, h5 {
 
 .reading p, .reading li {
   color: var(--ink-body);
-  font-size: var(--reader-size);
-  line-height: var(--reader-leading);
+  font-size: var(--body-size);
+  line-height: var(--body-leading);
 }
 
 .reading p {
@@ -1357,8 +1481,8 @@ h1, h2, h3, h4, h5 {
 }
 
 .reading p.lead-conclusion {
-  font-size: calc(var(--reader-size) * 1.04);
-  font-weight: 560;
+  font-size: var(--lead-size);
+  font-weight: var(--weight-body-emphasis);
   color: var(--ink-strong);
   padding: 14px 18px;
   background: #F5F8F6;
@@ -1378,15 +1502,15 @@ li {
 }
 
 strong {
-  font-weight: 650;
+  font-weight: var(--weight-heading);
   color: var(--ink-strong);
 }
 
 code {
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 0.875em;
+  font-family: var(--font-mono);
+  font-size: var(--code-size);
   line-height: 1.25;
-  vertical-align: 0.03em;
+  vertical-align: var(--code-valign);
   color: #37584D;
   background: #EEF3F1;
   border-radius: var(--radius-sm);
@@ -1419,7 +1543,7 @@ blockquote p:last-child, .editorial-callout p:last-child {
 
 figure { margin: 20px 0; }
 figcaption {
-  font-size: calc(var(--reader-size) - 2px);
+  font-size: var(--caption-size);
   color: var(--ink-secondary);
   margin-top: 8px;
   line-height: 1.5;
@@ -1495,9 +1619,9 @@ body.presenting .reading .section-heading {
   content: attr(data-parent-chapter);
   display: block;
   margin-bottom: 10px;
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: var(--weight-ui-badge);
   letter-spacing: 0.04em;
   color: var(--accent);
 }
@@ -1509,13 +1633,13 @@ body.presenting .reading .section-heading {
 }
 
 body.presenting .reading .topic.current > .heading .topic-title {
-  font-size: calc(var(--reader-size) * 1.65);
-  font-weight: 750;
-  letter-spacing: -0.028em;
+  font-size: var(--slide-h-size);
+  font-weight: var(--weight-heading-display);
+  letter-spacing: var(--tracking-slide);
 }
 
 .presenting .topic.current :where(p, li) {
-  font-size: calc(var(--reader-size) * 1.05);
+  font-size: var(--slide-body-size);
 }
 
 /* Presentation Slide Deck Footer Bar */
@@ -1544,8 +1668,8 @@ body.presenting .reading .topic.current > .heading .topic-title {
   border-radius: var(--radius-sm);
   background: var(--bg-subtle);
   color: var(--ink-body);
-  font-size: 12.5px;
-  font-weight: 550;
+  font-size: var(--ui-sm-size);
+  font-weight: var(--weight-ui-subtle-bold);
   max-width: 240px;
 }
 
@@ -1618,8 +1742,8 @@ body.presenting .reading .topic.current > .heading .topic-title {
 
 .reading .rsi-column > h4:first-child {
   margin: 0 0 8px;
-  font-size: calc(var(--reader-size) * 1.0);
-  font-weight: 650;
+  font-size: var(--card-h4-size);
+  font-weight: var(--weight-heading);
   color: var(--ink-strong);
 }
 
@@ -1641,8 +1765,8 @@ body.presenting .reading .topic.current > .heading .topic-title {
   padding: 11px 16px;
   background: var(--bg-subtle);
   color: var(--ink-strong);
-  font-size: calc(var(--reader-size) * 0.94);
-  font-weight: 600;
+  font-size: var(--disclosure-size);
+  font-weight: var(--weight-ui-label);
   user-select: none;
   transition: background-color var(--motion-fast);
 }
@@ -1708,7 +1832,7 @@ body.presenting .reading .topic.current > .heading .topic-title {
   background: transparent;
   color: var(--ink-secondary);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: var(--weight-ui-control);
   white-space: normal;
 }
 
@@ -1719,7 +1843,7 @@ body.presenting .reading .topic.current > .heading .topic-title {
 
 .rsi-tabs-list button[role="tab"][aria-selected="true"] {
   color: var(--accent);
-  font-weight: 650;
+  font-weight: var(--weight-ui-badge);
 }
 
 .rsi-tabs-list button[role="tab"][aria-selected="true"]::after {
@@ -1775,8 +1899,8 @@ body.presenting .reading .topic.current > .heading .topic-title {
 
 .reading .rsi-tab-panel > h4:first-child {
   margin: 0 0 8px;
-  font-size: calc(var(--reader-size) * 0.98);
-  font-weight: 650;
+  font-size: var(--tab-h4-size);
+  font-weight: var(--weight-heading);
 }
 
 .rsi-tab-panel > p:last-child { margin-bottom: 0; }
@@ -1802,7 +1926,7 @@ table {
   margin: 0;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: calc(var(--reader-size) * 0.92);
+  font-size: var(--table-size);
   line-height: 1.55;
   font-variant-numeric: tabular-nums;
 }
@@ -1818,8 +1942,8 @@ th, td {
 th {
   background: var(--bg-subtle);
   color: var(--ink-secondary);
-  font-weight: 650;
-  font-size: calc(var(--reader-size) * 0.84);
+  font-weight: var(--weight-heading);
+  font-size: var(--th-size);
   letter-spacing: 0.01em;
   border-bottom: 1px solid var(--border-default);
 }
@@ -1835,7 +1959,7 @@ td:first-child {
 }
 
 td:first-child {
-  font-weight: 560;
+  font-weight: var(--weight-body-emphasis);
   color: var(--ink-strong);
 }
 
@@ -1900,8 +2024,8 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
   background: transparent;
   border: 0;
   color: var(--ink-strong);
-  font-size: calc(var(--reader-size) * 0.95);
-  font-weight: 650;
+  font-size: var(--chart-caption-size);
+  font-weight: var(--weight-heading);
   line-height: 1.45;
 }
 
@@ -1911,8 +2035,8 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
   background: var(--bg-subtle);
   border-bottom: 1px solid var(--border-hairline);
   color: var(--ink-strong);
-  font-size: calc(var(--reader-size) * 0.95);
-  font-weight: 650;
+  font-size: var(--chart-caption-size);
+  font-weight: var(--weight-heading);
 }
 
 .rsi-chart-bars {
@@ -1926,13 +2050,13 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
   grid-template-columns: minmax(4.8em, 9.5em) minmax(0, 1fr) minmax(3.4em, auto);
   align-items: center;
   gap: 14px;
-  font-size: 13.5px;
+  font-size: var(--chart-row-size);
   font-variant-numeric: tabular-nums;
 }
 
 .rsi-chart-label {
   color: var(--ink-body);
-  font-weight: 520;
+  font-weight: var(--weight-chart-label);
   overflow-wrap: anywhere;
 }
 
@@ -1953,8 +2077,8 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
 
 .rsi-chart-value {
   text-align: right;
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 12.5px;
+  font-family: var(--font-mono);
+  font-size: var(--ui-sm-size);
   font-weight: 650;
   color: var(--ink-strong);
 }
@@ -1975,7 +2099,7 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
   margin-right: auto;
   font-size: 12px;
   color: var(--accent);
-  font-weight: 550;
+  font-weight: var(--weight-ui-subtle-bold);
 }
 
 .rsi-chart-foot button {
@@ -2072,8 +2196,8 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
 .report-card-title {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: var(--ui-sm-size);
+  font-weight: var(--weight-ui-label);
   color: var(--ink-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2091,7 +2215,7 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
   height: 26px;
   padding: 0 9px;
   font-size: 12px;
-  font-weight: 550;
+  font-weight: var(--weight-ui-subtle-bold);
   color: var(--ink-secondary);
   background: var(--bg-paper);
   border: 1px solid var(--border-default);
@@ -2155,7 +2279,7 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
 
 .report-zoom-head h2 {
   font-size: 15px;
-  font-weight: 650;
+  font-weight: var(--weight-heading);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -2249,7 +2373,7 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
   background: transparent;
   color: var(--ink-body);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: var(--weight-ui-control);
 }
 
 .rsi-format-bar button:hover:not(:disabled) {
@@ -2260,7 +2384,7 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
 .rsi-format-bar button[aria-pressed="true"] {
   background: var(--accent-soft);
   color: var(--accent);
-  font-weight: 600;
+  font-weight: var(--weight-ui-active);
 }
 
 .rsi-format-bar .rsi-format-bold {
@@ -2268,8 +2392,8 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
 }
 
 .rsi-format-bar .rsi-format-code {
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-size: var(--ui-xs-size);
 }
 
 .rsi-format-sep {
@@ -2344,7 +2468,7 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
 
 .topic-author-label {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: var(--weight-ui-label);
   color: var(--ink-muted);
   margin-right: 4px;
 }
@@ -2422,7 +2546,7 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
   background: var(--danger-ink);
   border-color: var(--danger-ink);
   color: #FFFFFF;
-  font-weight: 600;
+  font-weight: var(--weight-ui-active);
 }
 
 .rsi-confirm-danger:hover:not(:disabled) {
@@ -2480,12 +2604,12 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
 
 .insert-kind-card strong {
   font-size: 13px;
-  font-weight: 650;
+  font-weight: var(--weight-ui-badge);
   color: var(--ink-strong);
 }
 
 .insert-kind-card span {
-  font-size: 11.5px;
+  font-size: var(--ui-xs-size);
   color: var(--ink-muted);
   line-height: 1.35;
 }
@@ -2504,8 +2628,8 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
   display: grid;
   gap: 6px;
   margin: 10px 0;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: var(--ui-sm-size);
+  font-weight: var(--weight-ui-label);
   color: var(--ink-secondary);
 }
 
@@ -2563,7 +2687,7 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
 .review-panel {
   position: fixed;
   top: calc(var(--top) + var(--panel-gap));
-  right: var(--edge);
+  right: var(--shell-inset);
   bottom: var(--panel-gap);
   width: var(--review-width);
   max-width: calc(100vw - var(--edge) * 2);
@@ -2573,7 +2697,7 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
   border-radius: var(--radius-sheet);
   box-shadow: var(--shadow-sheet);
   color: var(--ink-body);
-  font-size: 13.5px;
+  font-size: var(--review-body-size);
   line-height: 1.55;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -2613,7 +2737,7 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
 
 .review-panel-heading h2 {
   margin: 0;
-  font-size: 14.5px;
+  font-size: var(--review-head-size);
   font-weight: 700;
   color: var(--ink-strong);
 }
@@ -2636,14 +2760,14 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
   border-radius: var(--radius-xs);
   background: transparent;
   color: var(--ink-secondary);
-  font-size: 11.5px;
-  font-weight: 500;
+  font-size: var(--ui-xs-size);
+  font-weight: var(--weight-ui-control);
 }
 
 .review-layout-control button[aria-pressed="true"] {
   background: var(--bg-paper);
   color: var(--ink-strong);
-  font-weight: 650;
+  font-weight: var(--weight-ui-badge);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
@@ -2685,13 +2809,13 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
   background: transparent;
   color: var(--ink-secondary);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: var(--weight-ui-control);
 }
 
 .review-filters button[aria-pressed="true"] {
   background: var(--bg-paper);
   color: var(--ink-strong);
-  font-weight: 650;
+  font-weight: var(--weight-ui-badge);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
@@ -2710,7 +2834,7 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
   align-items: center;
   gap: 6px;
   color: var(--ink-secondary);
-  font-weight: 500;
+  font-weight: var(--weight-ui-control);
 }
 
 .review-status-filter select {
@@ -2741,7 +2865,7 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
   background: var(--bg-paper);
   color: var(--ink-body);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: var(--weight-ui-control);
   user-select: none;
 }
 .review-export-menu > summary::-webkit-details-marker { display: none; }
@@ -2790,7 +2914,7 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
 }
 
 .review-export-format {
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   color: var(--ink-muted);
 }
@@ -2813,7 +2937,7 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
 
 .review-compose-heading label {
   font-size: 12px;
-  font-weight: 650;
+  font-weight: var(--weight-ui-badge);
   color: var(--ink-strong);
 }
 
@@ -2826,7 +2950,7 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
   min-height: 24px;
   height: 24px;
   padding: 0 8px;
-  font-size: 11.5px;
+  font-size: var(--ui-xs-size);
   border-radius: var(--radius-pill);
   background: var(--bg-paper);
   color: var(--ink-secondary);
@@ -2837,21 +2961,21 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
   background: var(--change-bg);
   border-color: var(--change-border);
   color: var(--change-ink);
-  font-weight: 650;
+  font-weight: var(--weight-ui-badge);
 }
 
 .composer-intent-pills button[aria-pressed="true"][data-intent="keep"] {
   background: var(--keep-bg);
   border-color: var(--keep-border);
   color: var(--keep-ink);
-  font-weight: 650;
+  font-weight: var(--weight-ui-badge);
 }
 
 .composer-intent-pills button[aria-pressed="true"][data-intent="discuss"] {
   background: var(--discuss-bg);
   border-color: var(--discuss-border);
   color: var(--discuss-ink);
-  font-weight: 650;
+  font-weight: var(--weight-ui-badge);
 }
 
 .review-panel textarea {
@@ -2863,7 +2987,7 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
   border-radius: var(--radius-sm);
   background: var(--bg-paper);
   color: var(--ink-strong);
-  font-size: 13.5px;
+  font-size: var(--review-body-size);
   line-height: 1.55;
   resize: vertical;
 }
@@ -2917,7 +3041,7 @@ tbody tr:hover td { background: rgba(35, 49, 57, 0.02); }
   padding: 10px 0;
   border-bottom: 1px solid var(--border-hairline);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: var(--weight-ui-badge);
   color: var(--ink-secondary);
 }
 
@@ -2976,8 +3100,8 @@ body:not(.review-anchored) .review-thread.resolved:is(.selected, .is-hovered)::b
   align-items: center;
   padding: 1px 8px;
   border-radius: var(--radius-xs);
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: var(--ui-xs-size);
+  font-weight: var(--weight-ui-badge);
   line-height: 1.5;
   background: var(--discuss-bg);
   color: var(--discuss-ink);
@@ -3064,7 +3188,7 @@ body:not(.review-anchored) .review-thread.resolved:is(.selected, .is-hovered)::b
 .review-thread-menu .review-intent-option[aria-checked="true"] {
   background: var(--accent-soft);
   color: var(--accent);
-  font-weight: 650;
+  font-weight: var(--weight-ui-badge);
 }
 .review-intent-option[aria-checked="true"]::after {
   content: "✓";
@@ -3082,8 +3206,8 @@ body:not(.review-anchored) .review-thread.resolved:is(.selected, .is-hovered)::b
   border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
   background: var(--bg-subtle);
   color: var(--ink-secondary);
-  font-size: 12.5px;
-  font-weight: 450;
+  font-size: var(--ui-sm-size);
+  font-weight: var(--weight-toc-item);
   line-height: 1.5;
   text-align: left;
   white-space: pre-line;
@@ -3116,14 +3240,14 @@ body:not(.review-anchored) .review-thread.resolved:is(.selected, .is-hovered)::b
   border: 1px solid var(--change-border);
   color: var(--change-ink);
   font-size: 12px;
-  font-weight: 550;
+  font-weight: var(--weight-ui-subtle-bold);
 }
 
 .review-anchor-note button {
   min-height: 22px;
   height: 22px;
   padding: 0 8px;
-  font-size: 11.5px;
+  font-size: var(--ui-xs-size);
   border-color: var(--change-border);
   color: var(--change-ink);
 }
@@ -3136,7 +3260,7 @@ body:not(.review-anchored) .review-thread.resolved:is(.selected, .is-hovered)::b
 .review-message p {
   margin: 0;
   color: var(--ink-strong);
-  font-size: 13.5px;
+  font-size: var(--review-body-size);
   line-height: 1.6;
   white-space: pre-wrap;
 }
@@ -3234,7 +3358,7 @@ body:not(.review-anchored) .review-thread.resolved {
   width: max-content;
   padding: 2px 0;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: var(--weight-ui-label);
   color: var(--accent);
 }
 
@@ -3307,7 +3431,7 @@ body:not(.review-anchored) .review-thread.resolved {
 /* Anchored Margin Card Layout ("随正文排列") */
 .review-open.review-anchored .review-panel {
   position: absolute;
-  inset: calc(var(--top) + var(--panel-gap)) var(--edge) auto auto !important;
+  inset: calc(var(--top) + var(--panel-gap)) var(--shell-inset) auto auto !important;
   width: var(--review-width);
   height: var(--review-panel-height, auto) !important;
   overflow: visible;
@@ -3406,7 +3530,7 @@ mark[data-review-mark].is-completed { background: var(--mark-resolved); }
   min-height: 24px;
   padding: 0;
   border-radius: var(--radius-pill);
-  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
   color: var(--accent);
@@ -3435,7 +3559,7 @@ mark[data-review-mark].is-completed { background: var(--mark-resolved); }
   backdrop-filter: blur(6px);
   color: var(--ink-body);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: var(--weight-ui-control);
   line-height: 1;
   box-shadow: 0 2px 8px rgba(35, 49, 57, 0.08), 0 1px 2px rgba(35, 49, 57, 0.04);
 }
@@ -3473,8 +3597,8 @@ mark[data-review-mark].is-completed { background: var(--mark-resolved); }
   border-radius: var(--radius-pill);
   background: #FFFDF9;
   color: var(--change-ink);
-  font-size: 12.5px;
-  font-weight: 550;
+  font-size: var(--ui-sm-size);
+  font-weight: var(--weight-ui-subtle-bold);
   box-shadow: var(--shadow-float);
 }
 
@@ -3501,7 +3625,7 @@ mark[data-review-mark].is-completed { background: var(--mark-resolved); }
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-float);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: var(--weight-ui-control);
   line-height: 1.45;
   text-align: left;
 }
@@ -3515,7 +3639,7 @@ mark[data-review-mark].is-completed { background: var(--mark-resolved); }
   background: rgba(255, 255, 255, 0.12);
   color: #FFFFFF;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: var(--weight-ui-label);
 }
 
 .review-toast-undo:hover:not(:disabled) {
@@ -3527,8 +3651,48 @@ mark[data-review-mark].is-completed { background: var(--mark-resolved); }
 .review-scrim { display: none; }
 
 /* ==========================================================================
-   9. Responsive Breakpoints (1440 / 1120 / 900 / 760 / 390 / 320px)
+   9. Responsive Breakpoints (2560 / 1920 / 1440 / 1120 / 900 / 760 / 380px)
    ========================================================================== */
+@media (min-width: 1760px) {
+  :root {
+    --edge: 24px;
+    --panel-gap: 20px;
+    --stage-max: 1660px;
+    --shell-inset: max(var(--edge), calc((100vw - var(--stage-max)) / 2));
+    --topbar-inset: var(--shell-inset);
+    --doc-end-margin: var(--shell-inset);
+    --doc-collapsed-start: var(--shell-inset);
+    --sheet-max: 1000px;
+    --review-width: 360px;
+  }
+  :root[data-platform="windows"] {
+    --nav-width: 280px;
+  }
+  .reading {
+    padding: 48px 68px 56px;
+  }
+  .presenting .topic.current {
+    padding: 48px 68px 52px;
+  }
+}
+
+@media (min-width: 2160px) {
+  :root {
+    --stage-max: 1740px;
+    --sheet-max: 1040px;
+    --review-width: 368px;
+  }
+  :root[data-platform="windows"] {
+    --nav-width: 284px;
+  }
+  .reading {
+    padding: 52px 72px 60px;
+  }
+  .presenting .topic.current {
+    padding: 52px 72px 56px;
+  }
+}
+
 @media (max-width: 1320px) {
   :root {
     --nav-width: 268px;
@@ -4238,6 +4402,7 @@ function clearReportRenderOutputs(reading) {
 }
 document.addEventListener('DOMContentLoaded', () => {
   offlineSource = document.cloneNode(true);
+  offlineSource.documentElement.removeAttribute('data-platform');
   clearReportRenderOutputs(offlineSource.querySelector('main .reading'));
 }, { once: true });
 </script>
@@ -4245,13 +4410,6 @@ document.addEventListener('DOMContentLoaded', () => {
 <script id="rsi-navigation-runtime">
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';
-  const platformHint = (navigator.userAgentData && navigator.userAgentData.platform)
-    || navigator.platform
-    || navigator.userAgent
-    || '';
-  if (/win/i.test(platformHint)) {
-    document.documentElement.setAttribute('data-platform', 'windows');
-  }
   const nav = document.querySelector('.sidebar nav');
   const menu = document.getElementById('menu');
   const present = document.getElementById('present');
